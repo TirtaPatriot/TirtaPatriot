@@ -323,8 +323,10 @@ export async function mountBayar (container: HTMLElement, nomor: string): Promis
       if (Date.now() - mulai < PANTAU_MAKS) {
         pantauKode = trx.kode
         timer = window.setTimeout(() => void pantau(trx.kode), PANTAU_MS)
-      } else {
-        body.append(el('p', 'notice notice-warn', 'Status tidak lagi diperbarui otomatis. Muat ulang halaman untuk melihat status terbaru.'))
+      } else if (!body.querySelector('[data-pantau-berhenti]')) {
+        const notice = el('p', 'notice notice-warn', 'Status tidak lagi diperbarui otomatis. Muat ulang halaman untuk melihat status terbaru.')
+        notice.dataset.pantauBerhenti = ''
+        body.append(notice)
       }
     } else {
       simpan(nomor, trx.status === 'lunas' || trx.status === 'kedaluwarsa' ? null : trx.kode)

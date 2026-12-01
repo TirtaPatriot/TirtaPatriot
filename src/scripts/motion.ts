@@ -48,10 +48,14 @@ export async function swapPanels (container: HTMLElement, from: HTMLElement | un
 }
 
 /** Tampilkan atau sembunyikan elemen dengan tinggi dan pudar yang beranimasi, bukan muncul mendadak. */
+const hiding = new WeakSet<HTMLElement>()
+
 export function reveal (element: HTMLElement, show: boolean): void {
-  if (element.hidden === !show) {
+  // elemen yang sedang menyusut belum hidden, tetapi permintaan tampil harus tetap membatalkan animasinya
+  if (element.hidden === !show && !hiding.has(element)) {
     return
   }
+  hiding.delete(element)
   if (reducedMotion()) {
     element.hidden = !show
     return
@@ -66,7 +70,9 @@ export function reveal (element: HTMLElement, show: boolean): void {
   ]
   const animation = element.animate(show ? frames : frames.toReversed(), { duration: show ? 280 : 200, easing: EASE })
   if (!show) {
+    hiding.add(element)
     animation.finished.then(() => {
+      hiding.delete(element)
       element.hidden = true
     }).catch(() => {})
   }

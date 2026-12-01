@@ -72,6 +72,8 @@ export function initUbahData (): void {
 
   typesBox.addEventListener('change', () => void loadFields())
 
+  let renderedFor = ''
+
   async function loadFields (): Promise<void> {
     const id = form!.querySelector<HTMLInputElement>('input[name=jenis]:checked')?.value
     const jenis = jenisList.find(item => item.id === id) ?? null
@@ -80,8 +82,12 @@ export function initUbahData (): void {
       fieldsBox.replaceChildren()
       return
     }
-    fieldsBox.replaceChildren(el('p', 'text-redup', 'Menyiapkan isian…'))
     const key = `${jenis.id}:${state.customer}`
+    // isian jenis ini sudah tampil: jangan dibuat ulang agar yang sudah diketik tidak hilang
+    if (state.prefillFor === key && renderedFor === key) {
+      return
+    }
+    fieldsBox.replaceChildren(el('p', 'text-redup', 'Menyiapkan isian…'))
     // jawaban untuk jenis/nomor yang sudah tidak dipilih diabaikan, agar tidak menimpa isian jenis yang baru
     const masihDipilih = () => state.jenis === jenis && `${jenis.id}:${state.customer}` === key
     try {
@@ -98,6 +104,13 @@ export function initUbahData (): void {
         return
       }
       state.prefill = null
+      if (caught instanceof SesiBerakhir) {
+        // seperti saat kirim: kembali ke verifikasi, bukan menyisakan isian yang tak bisa dilanjutkan
+        verifikasi.reset()
+        void wizard.go(0)
+        showError(error, pesanGalat(caught, ''))
+        return
+      }
       fieldsBox.replaceChildren(el('p', 'notice notice-error', pesanGalat(caught, 'Data pengajuan belum dapat disiapkan. Silakan coba lagi.')))
       return
     }
@@ -108,6 +121,7 @@ export function initUbahData (): void {
   }
 
   function renderFields (jenis: Jenis, prefill: Prefill): void {
+    renderedFor = `${jenis.id}:${state.customer}`
     const readonly: HTMLElement[] = []
     const inputs: HTMLElement[] = []
     for (const field of jenis.isian) {
@@ -122,7 +136,8 @@ export function initUbahData (): void {
       const input = long ? el('textarea', 'input') : el('input', 'input')
       input.id = id
       input.name = `f-${field.code}`
-      input.maxLength = long ? 250 : 100
+      // batas server: keterangan 255, isian lain (termasuk alamat baru) 100; lebih dari itu dipotong diam-diam
+      input.maxLength = field.code === 'keterangan' ? 250 : 100
       input.required = field.code !== 'keterangan'
       const label = el('label', '', tidy(field.label), field.code === 'keterangan' ? el('span', 'font-normal text-redup', ' (tidak wajib)') : null)
       label.htmlFor = id
@@ -235,6 +250,7 @@ export function initUbahData (): void {
     riwayatNomor = ''
     state.prefill = null
     state.prefillFor = ''
+    renderedFor = ''
     historyRequest++
     document.querySelector<HTMLElement>('[data-history]')?.replaceChildren()
   })

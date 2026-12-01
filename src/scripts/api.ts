@@ -92,6 +92,10 @@ export async function api<T> (path: string, init: ApiInit = {}): Promise<T> {
   let data: unknown = null
   try {
     data = text ? JSON.parse(text) : null
+    // teks polos yang berbentuk angka (mis. nomor tiket) tetap teks agar angka nol di depan tidak hilang
+    if (typeof data === 'number' && String(data) !== text.trim()) {
+      data = text
+    }
   } catch {
     data = text
   }
