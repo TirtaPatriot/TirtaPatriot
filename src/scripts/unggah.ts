@@ -59,6 +59,8 @@ export function bindUploads (form: HTMLElement, files: Map<string, string>, simp
           return
         }
         box.dataset.state = ''
+        // dikosongkan agar memilih berkas yang sama lagi tetap memicu change
+        input.value = ''
         box.setAttribute('aria-invalid', 'true')
         text.textContent = caught instanceof Error && !(caught instanceof ApiError) ? caught.message : 'Unggahan gagal. Ketuk untuk mencoba lagi.'
       }

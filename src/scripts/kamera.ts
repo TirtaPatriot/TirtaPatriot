@@ -7,6 +7,8 @@ import { el } from './dom'
 export type Capture = { blob: Blob, url: string, takenAt: Date }
 
 const MAX_SIDE = 1600
+/** batas ukuran foto di server pelaporan; foto asli sebesar ini ke atas tidak dikirim bila gagal diperkecil */
+const MAX_BYTES = 3 * 1024 * 1024
 
 export function cameraSupported (): boolean {
   return Boolean(navigator.mediaDevices?.getUserMedia) && window.isSecureContext
@@ -214,6 +216,10 @@ export async function compress (file: File): Promise<Blob> {
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85))
     return blob && blob.size < file.size ? blob : file
   } catch {
+    // foto yang tidak bisa diperkecil dan melewati batas server ditolak sekarang, bukan setelah unggahan panjang
+    if (file.size > MAX_BYTES) {
+      throw new Error('Foto terlalu besar dan tidak dapat diperkecil. Pilih foto lain.')
+    }
     return file
   }
 }
