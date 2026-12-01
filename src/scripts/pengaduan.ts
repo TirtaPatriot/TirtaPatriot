@@ -202,7 +202,7 @@ export function initPengaduan (): void {
       throw new Error('Pilih perihal pengaduan terlebih dahulu.')
     }
 
-    const tiket = await api<string | { tiket?: string, id?: string }>('/pengaduan', {
+    const tiket = await api<string | number | { tiket?: string, id?: string }>('/pengaduan', {
       method: 'POST',
       body: {
         'id': state.id,
@@ -216,7 +216,8 @@ export function initPengaduan (): void {
       },
     })
 
-    return typeof tiket === 'string' ? tiket : String(tiket?.tiket ?? tiket?.id ?? '')
+    // server mengirim nomor tiket sebagai teks polos, yang dibaca api() sebagai angka
+    return tiket && typeof tiket === 'object' ? String(tiket.tiket ?? tiket.id ?? '') : String(tiket ?? '')
   }
 
   prev?.addEventListener('click', () => void go(Math.max(0, state.step - 1)))
