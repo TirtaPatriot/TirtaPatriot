@@ -73,7 +73,7 @@ export function initLaporKebocoran (): void {
 
   cameraButton.addEventListener('click', async () => {
     const capture = await takePhoto('Foto kebocoran', 'Perlihatkan titik kebocoran dan patokan di sekitarnya.', ['Lapor kebocoran'])
-    if (capture) {
+    if (capture && photos.length < MAKS_FOTO) {
       photos.push({ blob: capture.blob, url: capture.url })
       renderPhotos()
     }
@@ -86,6 +86,10 @@ export function initLaporKebocoran (): void {
     }
     try {
       const blob = await compress(file)
+      // pemilihan beruntun bisa selesai setelah batas tercapai
+      if (photos.length >= MAKS_FOTO) {
+        throw new Error(`Maksimal ${MAKS_FOTO} foto. Hapus salah satu bila ingin menggantinya.`)
+      }
       photos.push({ blob, url: URL.createObjectURL(blob) })
       renderPhotos()
     } catch (caught) {

@@ -15,6 +15,10 @@ declare global {
   }
 }
 
+const RECAPTCHA_TIMEOUT = 10_000
+const REQUEST_TIMEOUT = 30_000
+const UPLOAD_TIMEOUT = 90_000
+
 let loader: Promise<Grecaptcha | null> | undefined
 
 function loadRecaptcha (): Promise<Grecaptcha | null> {
@@ -24,10 +28,32 @@ function loadRecaptcha (): Promise<Grecaptcha | null> {
 
   loader ??= new Promise(resolve => {
     const script = document.createElement('script')
+    let settled = false
+    // gagal (diblokir, jaringan putus, terlalu lama): lepas skrip dan hasilnya agar pengiriman berikutnya mencoba lagi
+    const finish = (grecaptcha: Grecaptcha | null) => {
+      if (settled) {
+        return
+      }
+      settled = true
+      window.clearTimeout(timer)
+      if (!grecaptcha) {
+        script.remove()
+        loader = undefined
+      }
+      resolve(grecaptcha)
+    }
+    const timer = window.setTimeout(() => finish(null), RECAPTCHA_TIMEOUT)
     script.src = `https://www.recaptcha.net/recaptcha/api.js?render=${encodeURIComponent(SITE_KEY)}&hl=id`
     script.async = true
-    script.addEventListener('load', () => window.grecaptcha?.ready(() => resolve(window.grecaptcha ?? null)))
-    script.addEventListener('error', () => resolve(null))
+    script.addEventListener('load', () => {
+      const grecaptcha = window.grecaptcha
+      if (grecaptcha) {
+        grecaptcha.ready(() => finish(grecaptcha))
+      } else {
+        finish(null)
+      }
+    })
+    script.addEventListener('error', () => finish(null))
     document.head.append(script)
   })
 
@@ -44,7 +70,14 @@ export async function recaptchaToken (action: string): Promise<string> {
     console.error('PUBLIC_RECAPTCHA_SITE_KEY kosong saat build; API akan menolak permintaan (HM403).')
   }
   const grecaptcha = await loadRecaptcha()
-  return grecaptcha ? grecaptcha.execute(SITE_KEY!, { action }) : ''
+  if (!grecaptcha) {
+    return ''
+  }
+  // execute() yang menggantung tidak boleh membuat tombol macet; token kosong ditolak API dengan pesan yang jelas
+  return Promise.race([
+    grecaptcha.execute(SITE_KEY!, { action }),
+    new Promise<string>(resolve => window.setTimeout(() => resolve(''), RECAPTCHA_TIMEOUT)),
+  ])
 }
 
 export class ApiError extends Error {
@@ -83,8 +116,12 @@ export async function api<T> (path: string, init: ApiInit = {}): Promise<T> {
       method: init.method ?? 'GET',
       headers,
       body: body instanceof Blob ? body : body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(body instanceof Blob ? UPLOAD_TIMEOUT : REQUEST_TIMEOUT),
     })
-  } catch {
+  } catch (caught) {
+    if (caught instanceof DOMException && caught.name === 'TimeoutError') {
+      throw new ApiError('Server terlalu lama menjawab. Periksa koneksi internet Anda, lalu coba lagi.', 0, null)
+    }
     throw new ApiError('Tidak dapat terhubung ke server. Periksa koneksi internet Anda, lalu coba lagi.', 0, null)
   }
 

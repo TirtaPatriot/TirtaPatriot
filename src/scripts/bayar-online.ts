@@ -288,10 +288,13 @@ export async function mountBayar (container: HTMLElement, nomor: string): Promis
   let tampil = ''
   // kode yang sedang dipantau; polling yang tertinggal (mis. setelah "ganti metode") diabaikan
   let pantauKode = ''
+  // naik tiap "ganti metode": jawaban permintaan yang berangkat sebelumnya tidak boleh menimpa pilihan metode
+  let generasi = 0
 
   // kembali ke pilihan metode: hentikan pemantauan transaksi lama (VA-nya dibiarkan kedaluwarsa sendiri)
   const gantiMetode = (dipilihSebelumnya?: string) => {
     window.clearTimeout(timer)
+    generasi++
     pantauKode = ''
     tampil = ''
     simpan(nomor, null)
@@ -300,8 +303,12 @@ export async function mountBayar (container: HTMLElement, nomor: string): Promis
 
   // cek status manual (tombol): ambil status terkini sekali, biarkan render memperbarui kartu
   const cekSekarang = async (kode: string) => {
+    const awal = generasi
     try {
-      tampilTransaksi(await api<Transaksi>(`/bayar/${encodeURIComponent(kode)}`))
+      const trx = await api<Transaksi>(`/bayar/${encodeURIComponent(kode)}`)
+      if (awal === generasi) {
+        tampilTransaksi(trx)
+      }
     } catch {
       // biarkan status lama; pengguna bisa coba lagi
     }
@@ -342,8 +349,12 @@ export async function mountBayar (container: HTMLElement, nomor: string): Promis
       timer = window.setTimeout(() => void pantau(kode), PANTAU_MS)
       return
     }
+    const awal = generasi
     try {
-      tampilTransaksi(await api<Transaksi>(`/bayar/${encodeURIComponent(kode)}`))
+      const trx = await api<Transaksi>(`/bayar/${encodeURIComponent(kode)}`)
+      if (awal === generasi) {
+        tampilTransaksi(trx)
+      }
     } catch {
       timer = window.setTimeout(() => void pantau(kode), PANTAU_MS * 2)
     }

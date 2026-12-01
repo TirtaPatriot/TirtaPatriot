@@ -81,6 +81,9 @@ export function initPengaduan (): void {
 
   // daftar perihal dari API; bila gagal, pelapor tetap bisa memilih "Lainnya"
   void api<{ jenis?: JenisOption[] }>('/pengaduan').then(data => {
+    if (!data?.jenis?.length) {
+      jenisSelect.append(new Option('Lainnya', 'Lainnya'))
+    }
     for (const option of data?.jenis ?? []) {
       const label = typeof option === 'string' ? option : option.title ?? option.text ?? String(option.value ?? option.id ?? '')
       const value = typeof option === 'string' ? option : String(option.value ?? option.id ?? label)
@@ -200,6 +203,9 @@ export function initPengaduan (): void {
   async function submitComplaint (): Promise<string> {
     if (!jenisSelect.value) {
       throw new Error('Pilih perihal pengaduan terlebih dahulu.')
+    }
+    if (!masalahInput.value.trim()) {
+      throw new Error('Ceritakan kendala Anda terlebih dahulu.')
     }
 
     const tiket = await api<string | number | { tiket?: string, id?: string }>('/pengaduan', {
