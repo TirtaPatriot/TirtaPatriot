@@ -28,6 +28,7 @@ export function mountLocationPicker (root: HTMLElement): { picker: HTMLElement, 
   }
 
   let placeMarker: ((lng: number, lat: number) => void) | undefined
+  let showOnMap: ((lng: number, lat: number) => void) | undefined
   whenVisible(picker, async () => {
     try {
       const { map, maplibre } = await createMap(picker)
@@ -37,6 +38,7 @@ export function mountLocationPicker (root: HTMLElement): { picker: HTMLElement, 
         marker.setLngLat([lng, lat]).addTo(map)
         setPoint(lng, lat)
       }
+      showOnMap = (lng, lat) => map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 16) })
       map.on('click', event => placeMarker!(event.lngLat.lng, event.lngLat.lat))
       marker.on('dragend', () => {
         const { lng, lat } = marker.getLngLat()
@@ -63,6 +65,8 @@ export function mountLocationPicker (root: HTMLElement): { picker: HTMLElement, 
       const { longitude, latitude } = position.coords
       if (placeMarker) {
         placeMarker(longitude, latitude)
+        // titik dari GPS bisa di luar tampilan peta saat ini
+        showOnMap?.(longitude, latitude)
       } else {
         setPoint(longitude, latitude)
       }

@@ -190,7 +190,7 @@ export function initPendaftaran (): void {
   })
 
   // pemilih titik lokasi
-  const { picker } = mountLocationPicker(form)
+  const { picker, inside } = mountLocationPicker(form)
 
   function validate (step: number): void {
     checkRequired(fieldsets[step]!)
@@ -214,6 +214,9 @@ export function initPendaftaran (): void {
     }
     if (step === 1 && !value('latitude')) {
       invalid(picker, 'Tentukan titik lokasi bangunan pada peta.')
+    }
+    if (step === 1 && !inside()) {
+      invalid(picker, 'Titik berada di luar Kota Bekasi, wilayah layanan kami. Geser penanda ke letak bangunan.')
     }
     if (step === 2) {
       const ktp = form!.querySelector('[data-upload="filename_identity"]')
@@ -361,11 +364,17 @@ export function initPendaftaran (): void {
 
   form.addEventListener('submit', async event => {
     event.preventDefault()
+    // selama panel berganti, langkah baru masih tersembunyi dan pemeriksaan kolom wajib terlewati
+    if (state.moving) {
+      return
+    }
     showError(error, '')
     try {
       validate(state.step)
     } catch (caught) {
       showError(error, caught instanceof Error ? caught.message : '')
+      // pembaca layar dan pengguna keyboard langsung diarahkan ke kolom yang perlu diperbaiki
+      fieldsets[state.step]?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
       return
     }
     if (state.step < STEP_TITLES.length - 1) {
