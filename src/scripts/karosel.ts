@@ -35,6 +35,9 @@ for (const type of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll']) 
 // batas tunggu agar karosel tetap tampil bila ada gambar yang tak kunjung selesai (koneksi sangat lambat)
 const MAX_WAIT = 12000
 
+// karosel baru terbuka 2 detik setelah judul hero selesai naik (baris kedua berakhir sekitar 1,1 detik), diukur dari awal navigasi
+const INTRO_DELAY = 3100
+
 /** Beri tahu bahwa karosel sudah tampil sepenuhnya (sekali saja). */
 function announce (root: HTMLElement): void {
   if (!root.hasAttribute('data-tampil')) {
@@ -86,10 +89,19 @@ function openWhenReady (root: HTMLElement, track: HTMLElement): void {
     requestAnimationFrame(() => { html.style.overflowAnchor = '' })
     announce(root)
   }
+  // gambar bisa selesai lebih cepat dari judul hero; tunggu jeda pembuka dulu (tanpa jeda bila animasi dikurangi)
+  const openAfterIntro = (): void => {
+    const wait = reducedMotion() ? 0 : INTRO_DELAY - performance.now()
+    if (wait > 0) {
+      window.setTimeout(open, wait)
+    } else {
+      open()
+    }
+  }
   const images = [...track.querySelectorAll<HTMLImageElement>('.karosel-gambar')]
   let remaining = images.length
   if (remaining === 0) {
-    open()
+    openAfterIntro()
     return
   }
   window.setTimeout(open, MAX_WAIT)
@@ -97,7 +109,7 @@ function openWhenReady (root: HTMLElement, track: HTMLElement): void {
     reveal(img, () => {
       remaining -= 1
       if (remaining === 0) {
-        open()
+        openAfterIntro()
       }
     })
   }
