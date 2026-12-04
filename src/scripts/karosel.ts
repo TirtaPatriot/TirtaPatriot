@@ -35,8 +35,8 @@ for (const type of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll']) 
 // batas tunggu agar karosel tetap tampil bila ada gambar yang tak kunjung selesai (koneksi sangat lambat)
 const MAX_WAIT = 12000
 
-// karosel baru terbuka 2 detik setelah judul hero selesai naik (baris kedua berakhir sekitar 1,1 detik), diukur dari awal navigasi
-const INTRO_DELAY = 3100
+// karosel baru terbuka sekian lama setelah animasi judul hero (h1 .line-mask) selesai
+const AFTER_HEADLINE = 2000
 
 /** Beri tahu bahwa karosel sudah tampil sepenuhnya (sekali saja). */
 function announce (root: HTMLElement): void {
@@ -89,9 +89,14 @@ function openWhenReady (root: HTMLElement, track: HTMLElement): void {
     requestAnimationFrame(() => { html.style.overflowAnchor = '' })
     announce(root)
   }
-  // gambar bisa selesai lebih cepat dari judul hero; tunggu jeda pembuka dulu (tanpa jeda bila animasi dikurangi)
+  // gambar bisa selesai lebih cepat dari judul hero: buka AFTER_HEADLINE setelah animasi judul berakhir
+  // (langsung bila animasi dikurangi atau judul tidak beranimasi)
   const openAfterIntro = (): void => {
-    const wait = reducedMotion() ? 0 : INTRO_DELAY - performance.now()
+    const now = Number(document.timeline.currentTime ?? 0)
+    const headline = reducedMotion() ? [] : [...document.querySelectorAll('h1 .line-mask > span')]
+    const ends = headline.flatMap(node => node.getAnimations()).map(animation =>
+      Number(animation.startTime ?? now) + Number(animation.effect?.getComputedTiming().endTime ?? 0))
+    const wait = ends.length > 0 ? Math.max(...ends) + AFTER_HEADLINE - now : 0
     if (wait > 0) {
       window.setTimeout(open, wait)
     } else {
