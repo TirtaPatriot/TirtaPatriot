@@ -46,6 +46,34 @@ function announce (root: HTMLElement): void {
   }
 }
 
+const SAPU = 1500
+
+/** Poster tersingkap oleh tepi bergelombang yang menyapu dari bawah ke atas; clip-path dilepas setelah selesai. */
+function sapuGelombang (track: HTMLElement, done: () => void): void {
+  const { clientWidth: w, clientHeight: h } = track
+  const start = performance.now()
+  const step = (now: number): void => {
+    const p = Math.min(1, (now - start) / SAPU)
+    const e = 1 - (1 - p) ** 3
+    const y = h * (1.15 - e * 1.3)
+    const amp = w * 0.027 * (1 - p * 0.4)
+    const phase = p * 14
+    let d = `M0 ${h} L0 ${y}`
+    for (let x = 0; x <= w; x += 20) {
+      d += ` L${x} ${y + Math.sin(x / w * Math.PI * 4 + phase) * amp}`
+    }
+    track.style.clipPath = `path('${d} L${w} ${h} Z')`
+    if (p < 1) {
+      requestAnimationFrame(step)
+    } else {
+      track.style.clipPath = ''
+      done()
+    }
+  }
+  track.style.clipPath = `path('M0 ${h} L${w} ${h} Z')`
+  requestAnimationFrame(step)
+}
+
 /** Tampilkan karosel setelah semua gambar slidenya siap; bila tak ada gambar, langsung. */
 function openWhenReady (root: HTMLElement, track: HTMLElement): void {
   if (root.hasAttribute('data-siap')) {
@@ -68,14 +96,8 @@ function openWhenReady (root: HTMLElement, track: HTMLElement): void {
           announce(root)
           return
         }
-        // putar otomatis menunggu animasi muncul selesai (dengan cadangan bila transisi tak pernah berakhir)
-        const done = (): void => announce(root)
-        track.addEventListener('transitionend', event => {
-          if (event.target === track && event.propertyName === 'transform') {
-            done()
-          }
-        })
-        window.setTimeout(done, 2200)
+        // putar otomatis menunggu sapuan selesai
+        sapuGelombang(track, () => announce(root))
       })
       return
     }

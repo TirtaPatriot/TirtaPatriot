@@ -1140,22 +1140,12 @@
       opacity: 1;
     }
 
-    /* poster melebar dari tengah seperti riak air, sambil zoom-out halus */
-    .karosel [data-karosel-track] {
-      clip-path: circle(0% at 50% 45%);
-      transform: scale(1.12);
-      transition:
-        clip-path 1.4s var(--ease-out-soft) 0.15s,
-        transform 1.8s var(--ease-out-soft) 0.15s;
+    /* poster tersingkap oleh tepi bergelombang yang menyapu naik (digerakkan src/scripts/karosel.ts: sapuGelombang) */
+    .karosel:not([data-siap]) [data-karosel-track] {
+      clip-path: inset(0 0 100% 0);
     }
 
-    .karosel[data-siap] [data-karosel-track] {
-      clip-path: circle(100% at 50% 45%);
-      transform: none;
-    }
-
-    .karosel[data-diam],
-    .karosel[data-diam] [data-karosel-track] {
+    .karosel[data-diam] {
       transition: none;
     }
 
