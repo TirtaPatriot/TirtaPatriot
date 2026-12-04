@@ -70,12 +70,12 @@ function openWhenReady (root: HTMLElement, track: HTMLElement): void {
         }
         // putar otomatis menunggu animasi muncul selesai (dengan cadangan bila transisi tak pernah berakhir)
         const done = (): void => announce(root)
-        root.addEventListener('transitionend', event => {
-          if (event.target === root && event.propertyName === 'grid-template-rows') {
+        track.addEventListener('transitionend', event => {
+          if (event.target === track && event.propertyName === 'transform') {
             done()
           }
         })
-        window.setTimeout(done, 1500)
+        window.setTimeout(done, 2200)
       })
       return
     }

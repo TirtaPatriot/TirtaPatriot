@@ -1140,7 +1140,22 @@
       opacity: 1;
     }
 
-    .karosel[data-diam] {
+    /* poster melebar dari tengah seperti riak air, sambil zoom-out halus */
+    .karosel [data-karosel-track] {
+      clip-path: circle(0% at 50% 45%);
+      transform: scale(1.12);
+      transition:
+        clip-path 1.4s var(--ease-out-soft) 0.15s,
+        transform 1.8s var(--ease-out-soft) 0.15s;
+    }
+
+    .karosel[data-siap] [data-karosel-track] {
+      clip-path: circle(100% at 50% 45%);
+      transform: none;
+    }
+
+    .karosel[data-diam],
+    .karosel[data-diam] [data-karosel-track] {
       transition: none;
     }
 
